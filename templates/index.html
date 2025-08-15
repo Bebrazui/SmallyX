@@ -1,0 +1,1476 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmallyX - Псевдо-ИИ для работы с текстом</title>
+    <!-- Поддержка Markdown -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.0.5/dist/purify.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            padding: 40px;
+        }
+
+        .input-section {
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 200px;
+            padding: 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            font-size: 16px;
+            font-family: inherit;
+            resize: vertical;
+            transition: border-color 0.3s ease;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .controls {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .ratio-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        input[type="range"] {
+            width: 200px;
+        }
+
+        .ratio-value {
+            font-weight: 600;
+            color: #667eea;
+            min-width: 50px;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .results-section {
+            display: none;
+            margin-top: 30px;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .result-card {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            border-left: 5px solid #667eea;
+        }
+
+        .result-card h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .result-text {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #e1e5e9;
+            min-height: 150px;
+            line-height: 1.6;
+        }
+
+        .stats-section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 15px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .keywords-section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+        }
+
+        .keywords-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .keyword-tag {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 500;
+        }
+
+        .qa-section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 20px;
+        }
+
+        .qa-form {
+            margin-bottom: 20px;
+        }
+
+        .question-input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            font-size: 16px;
+            margin-bottom: 15px;
+            transition: border-color 0.3s ease;
+        }
+
+        .question-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .qa-result {
+            background: white;
+        }
+        
+        /* Стили для Markdown */
+        .markdown-content {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+        }
+        
+        .markdown-content h1, .markdown-content h2, .markdown-content h3 {
+            color: #667eea;
+            margin-top: 20px;
+            margin-bottom: 10px;
+            border-bottom: 2px solid #e1e5e9;
+            padding-bottom: 5px;
+        }
+        
+        .markdown-content h1 {
+            font-size: 1.8em;
+        }
+        
+        .markdown-content h2 {
+            font-size: 1.5em;
+        }
+        
+        .markdown-content h3 {
+            font-size: 1.3em;
+        }
+        
+        .markdown-content strong {
+            color: #764ba2;
+            font-weight: 600;
+        }
+        
+        .markdown-content em {
+            color: #667eea;
+            font-style: italic;
+        }
+        
+        .markdown-content code {
+            background: #f1f3f4;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            color: #d73a49;
+        }
+        
+        .markdown-content pre {
+            background: #f6f8fa;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+            border: 1px solid #e1e5e9;
+        }
+        
+        .markdown-content blockquote {
+            border-left: 4px solid #667eea;
+            padding-left: 15px;
+            margin: 15px 0;
+            color: #666;
+            font-style: italic;
+        }
+        
+        .markdown-content ul, .markdown-content ol {
+            margin: 10px 0;
+            padding-left: 20px;
+        }
+        
+        .markdown-content li {
+            margin: 5px 0;
+        }
+        
+        .markdown-content table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 15px 0;
+        }
+        
+        .markdown-content th, .markdown-content td {
+            border: 1px solid #e1e5e9;
+            padding: 8px 12px;
+            text-align: left;
+        }
+        
+        .markdown-content th {
+            background: #f8f9fa;
+            font-weight: 600;
+        }
+
+        .question-display {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .answer-display {
+            color: #666;
+            line-height: 1.6;
+        }
+
+        /* Стили для вкладок */
+        .tabs {
+            display: flex;
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 5px;
+            margin-bottom: 30px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            background: transparent;
+            border: none;
+            padding: 15px 20px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #666;
+        }
+
+        .tab-btn.active {
+            background: white;
+            color: #667eea;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Стили для чата */
+        .chat-tabs {
+            display: flex;
+            background: #f1f3f4;
+            border-radius: 8px;
+            padding: 3px;
+            margin-bottom: 20px;
+        }
+
+        .chat-tab-btn {
+            flex: 1;
+            background: transparent;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #666;
+        }
+
+        .chat-tab-btn.active {
+            background: white;
+            color: #667eea;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .chat-tab-content {
+            display: none;
+        }
+
+        .chat-tab-content.active {
+            display: block;
+        }
+
+        /* Стили для обучения */
+        .training-section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+        }
+
+        .upload-section {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .articles-list {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .training-stats {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #e1e5e9;
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .training-actions {
+            display: flex;
+            gap: 15px;
+        }
+
+        .article-item {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .article-title {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .article-info {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        /* Стили для чата */
+        .chat-section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+        }
+
+        .chat-messages {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            height: 400px;
+            overflow-y: auto;
+            margin-bottom: 20px;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            display: flex;
+        }
+
+        .message.user-message {
+            justify-content: flex-end;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            font-size: 14px;
+            line-height: 1.4;
+        }
+
+        .ai-message .message-content {
+            background: #f1f3f4;
+            color: #333;
+        }
+
+        .user-message .message-content {
+            background: #667eea;
+            color: white;
+        }
+
+        .chat-input {
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 25px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+
+        .chat-input input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .chat-input button {
+            padding: 12px 20px;
+            border-radius: 25px;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 5px solid #c33;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .results-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .ratio-control {
+                justify-content: space-between;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 SmallyX</h1>
+            <p>Псевдо-ИИ для работы с текстом: сокращение, расширение, вопросы и чат</p>
+        </div>
+
+        <div class="main-content">
+            <!-- Вкладки -->
+            <div class="tabs">
+                <button class="tab-btn active" onclick="showTab('summarize')">📝 Сократить текст</button>
+                <button class="tab-btn" onclick="showTab('expand')">📈 Расширить текст</button>
+                <button class="tab-btn" onclick="showTab('question')">❓ Задать вопрос</button>
+                <button class="tab-btn" onclick="showTab('chat')">💬 Чат</button>
+            </div>
+
+            <!-- Вкладка сокращения текста -->
+            <div id="summarize-tab" class="tab-content active">
+                <div class="input-section">
+                    <div class="form-group">
+                        <label for="input-text">Введите текст для сокращения:</label>
+                        <textarea id="input-text" placeholder="Вставьте ваш текст здесь..."></textarea>
+                    </div>
+
+                    <div class="controls">
+                        <div class="ratio-control">
+                            <label for="ratio-slider">Степень сокращения:</label>
+                            <input type="range" id="ratio-slider" min="0.1" max="0.8" step="0.1" value="0.3">
+                            <span class="ratio-value" id="ratio-value">30%</span>
+                        </div>
+                        <button id="summarize-btn" onclick="summarizeText()">Сократить текст</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Вкладка расширения текста -->
+            <div id="expand-tab" class="tab-content">
+                <div class="input-section">
+                    <div class="form-group">
+                        <label for="expand-input-text">Введите текст для расширения:</label>
+                        <textarea id="expand-input-text" placeholder="Вставьте текст, который хотите расширить..."></textarea>
+                    </div>
+
+                    <div class="controls">
+                        <div class="ratio-control">
+                            <label for="expand-ratio-slider">Коэффициент расширения:</label>
+                            <input type="range" id="expand-ratio-slider" min="1.5" max="5.0" step="0.5" value="2.0">
+                            <span class="ratio-value" id="expand-ratio-value">2.0x</span>
+                        </div>
+                        <button id="expand-btn" onclick="expandText()">📈 Расширить текст</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Вкладка вопросов -->
+            <div id="question-tab" class="tab-content">
+                <div class="input-section">
+                    <div class="form-group">
+                        <label for="question-text-input">Введите текст для анализа:</label>
+                        <textarea id="question-text-input" placeholder="Вставьте текст, по которому хотите задать вопросы..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="question-input">Ваш вопрос:</label>
+                        <input type="text" id="question-input" placeholder="Введите ваш вопрос..." class="question-input">
+                        <button id="ask-btn" onclick="askQuestion()">Задать вопрос</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Вкладка чата -->
+            <div id="chat-tab" class="tab-content">
+                <div class="chat-tabs">
+                    <button class="chat-tab-btn active" onclick="showChatTab('training')">🎓 Обучение</button>
+                    <button class="chat-tab-btn" onclick="showChatTab('conversation')">💬 Беседа</button>
+                </div>
+
+                <!-- Вкладка обучения -->
+                <div id="training-tab" class="chat-tab-content active">
+                    <div class="training-section">
+                        <h3>🎓 Обучение ИИ</h3>
+                        <p>Загрузите статьи для обучения вашего персонального ИИ</p>
+                        
+                        <div class="upload-section">
+                            <div class="form-group">
+                                <label for="article-title">Название статьи:</label>
+                                <input type="text" id="article-title" placeholder="Введите название статьи">
+                            </div>
+                            <div class="form-group">
+                                <label for="article-text">Текст статьи:</label>
+                                <textarea id="article-text" placeholder="Вставьте текст статьи..."></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label for="conversation-style">Стиль общения ИИ:</label>
+                                <select id="conversation-style">
+                                    <option value="friendly">😊 Дружелюбный</option>
+                                    <option value="professional">👔 Профессиональный</option>
+                                    <option value="enthusiastic">🎉 Энтузиастичный</option>
+                                </select>
+                            </div>
+                            <button id="add-article-btn" onclick="addArticle()">Добавить статью</button>
+                        </div>
+
+                        <div class="articles-list">
+                            <h4>📚 Загруженные статьи:</h4>
+                            <div id="articles-container"></div>
+                            <div class="training-stats">
+                                <span id="articles-count">0 статей</span>
+                                <span id="total-words">0 слов</span>
+                            </div>
+                        </div>
+
+                        <div class="training-actions">
+                            <button id="train-ai-btn" onclick="trainAI()" disabled>🚀 Обучить ИИ</button>
+                            <button id="clear-articles-btn" onclick="clearArticles()">🗑️ Очистить все</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Вкладка беседы -->
+                <div id="conversation-tab" class="chat-tab-content">
+                    <div class="chat-section">
+                        <h3>💬 Беседа с ИИ</h3>
+                        <p style="color: #666; margin-bottom: 15px; font-size: 14px;">
+                            ✨ <strong>Новые возможности:</strong> ИИ теперь понимает спец-запросы типа "Что такое...", "Как сделать...", "Плюсы/Минусы..." и даёт точные краткие ответы!
+                        </p>
+                        <div class="chat-messages" id="chat-messages">
+                            <div class="message ai-message">
+                                <div class="message-content">
+                                    Привет! Я ваш персональный ИИ, обученный на загруженных статьях. Задавайте мне вопросы!
+                                </div>
+                            </div>
+                        </div>
+                        <div class="chat-input">
+                            <input type="text" id="chat-input-field" placeholder="Введите ваше сообщение...">
+                            <button id="send-chat-btn" onclick="sendChatMessage()">Отправить</button>
+                        </div>
+                        
+                        <!-- Подсказки для спец-триггеров -->
+                        <div class="chat-tips" style="margin-top: 15px; padding: 15px; background: #f8f9fa; border-radius: 10px; border-left: 4px solid #667eea;">
+                            <h4 style="margin-bottom: 10px; color: #333;">💡 Попробуйте эти спец-запросы:</h4>
+                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; font-size: 13px;">
+                                <div>
+                                    <strong>Определения:</strong><br>
+                                    • "Что такое Python?"<br>
+                                    • "Что такое ИИ?"<br>
+                                    • "Что такое алгоритм?"
+                                </div>
+                                <div>
+                                    <strong>Как сделать:</strong><br>
+                                    • "Как установить Python?"<br>
+                                    • "Как создать программу?"<br>
+                                    • "Как настроить систему?"
+                                </div>
+                                <div>
+                                    <strong>Анализ:</strong><br>
+                                    • "Плюсы Python"<br>
+                                    • "Минусы ИИ"<br>
+                                    • "Производительность"
+                                </div>
+                                <div>
+                                    <strong>Другое:</strong><br>
+                                    • "Почему важно?"<br>
+                                    • "Когда использовать?"<br>
+                                    • "Пример кода"
+                                </div>
+                            </div>
+                        </div>
+                        <div class="chat-actions">
+                            <button onclick="clearChatHistory()" style="margin-top: 10px; padding: 8px 15px; font-size: 12px;">🗑️ Очистить историю</button>
+                            <button onclick="exportModel()" style="margin-top: 10px; margin-left: 10px; padding: 8px 15px; font-size: 12px; background: #4caf50; color: white; border: none; border-radius: 5px; cursor: pointer;">💾 Сохранить модель</button>
+                            <button onclick="document.getElementById('import-file').click()" style="margin-top: 10px; margin-left: 10px; padding: 8px 15px; font-size: 12px; background: #2196f3; color: white; border: none; border-radius: 5px; cursor: pointer;">📥 Импортировать модель</button>
+                            <input type="file" id="import-file" accept=".pkl.gz" style="display: none;" onchange="importModel(this)">
+                            
+                            <!-- Быстрые тесты спец-триггеров -->
+                            <div style="margin-top: 15px;">
+                                <h5 style="margin-bottom: 8px; color: #666;">🚀 Быстрые тесты:</h5>
+                                <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                                    <button onclick="testSpecialTrigger('Что такое Python?')" style="padding: 6px 12px; font-size: 12px; background: #e3f2fd; border: 1px solid #2196f3; color: #1976d2; border-radius: 15px; cursor: pointer;">Что такое Python?</button>
+                                    <button onclick="testSpecialTrigger('Как установить Python?')" style="padding: 6px 12px; font-size: 12px; background: #e8f5e8; border: 1px solid #4caf50; color: #2e7d32; border-radius: 15px; cursor: pointer;">Как установить?</button>
+                                    <button onclick="testSpecialTrigger('Плюсы Python')" style="padding: 6px 12px; font-size: 12px; background: #fff3e0; border: 1px solid #ff9800; color: #e65100; border-radius: 15px; cursor: pointer;">Плюсы</button>
+                                    <button onclick="testSpecialTrigger('Минусы ИИ')" style="padding: 6px 12px; font-size: 12px; background: #ffebee; border: 1px solid #f44336; color: #c62828; border-radius: 15px; cursor: pointer;">Минусы</button>
+                                    <button onclick="testSpecialTrigger('Почему важно программирование?')" style="padding: 6px 12px; font-size: 12px; background: #f3e5f5; border: 1px solid #9c27b0; color: #6a1b9a; border-radius: 15px; cursor: pointer;">Почему важно?</button>
+                                    <button onclick="testSpecialTrigger('/base')" style="padding: 6px 12px; font-size: 12px; background: #fce4ec; border: 1px solid #e91e63; color: #ad1457; border-radius: 15px; cursor: pointer;">📚 База знаний</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Результаты для вкладки сокращения -->
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Обрабатываю текст...</p>
+            </div>
+
+            <div class="error" id="error" style="display: none;"></div>
+
+            <div class="results-section" id="results">
+                <div class="results-grid">
+                    <div class="result-card">
+                        <h3>📝 Исходный текст</h3>
+                        <div class="result-text" id="original-text"></div>
+                    </div>
+                    <div class="result-card">
+                        <h3>✨ Сокращенный текст</h3>
+                        <div class="result-text" id="summary-text"></div>
+                    </div>
+                </div>
+
+                <div class="stats-section">
+                    <h3>📊 Статистика сокращения</h3>
+                    <div class="stats-grid" id="stats-grid"></div>
+                </div>
+
+                <div class="keywords-section">
+                    <h3>🔑 Ключевые слова</h3>
+                    <div class="keywords-list" id="keywords-list"></div>
+                </div>
+            </div>
+
+            <!-- Результаты для вкладки вопросов -->
+            <div class="qa-result" id="qa-result" style="display: none;">
+                <div class="question-display">
+                    <strong>Вопрос:</strong> <span id="question-text"></span>
+                </div>
+                <div class="answer-display">
+                    <strong>Ответ:</strong> <span id="answer-text"></span>
+                </div>
+            </div>
+
+            <!-- Результаты для вкладки расширения -->
+            <div class="results-section" id="expand-results" style="display: none;">
+                <div class="results-grid">
+                    <div class="result-card">
+                        <h3>📝 Исходный текст</h3>
+                        <div class="result-text" id="expand-original-text"></div>
+                    </div>
+                    <div class="result-card">
+                        <h3>📈 Расширенный текст</h3>
+                        <div class="result-text" id="expand-expanded-text"></div>
+                    </div>
+                </div>
+
+                <div class="stats-section">
+                    <h3>📊 Статистика расширения</h3>
+                    <div class="stats-grid" id="expand-stats-grid"></div>
+                </div>
+
+                <div class="keywords-section">
+                    <h3>🔑 Ключевые слова</h3>
+                    <div class="keywords-list" id="expand-keywords-list"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const ratioSlider = document.getElementById('ratio-slider');
+        const ratioValue = document.getElementById('ratio-value');
+        const inputText = document.getElementById('input-text');
+        const summarizeBtn = document.getElementById('summarize-btn');
+        const loading = document.getElementById('loading');
+        const error = document.getElementById('error');
+        const results = document.getElementById('results');
+
+        // Элементы для расширения текста
+        const expandRatioSlider = document.getElementById('expand-ratio-slider');
+        const expandRatioValue = document.getElementById('expand-ratio-value');
+        const expandInputText = document.getElementById('expand-input-text');
+        const expandBtn = document.getElementById('expand-btn');
+        const expandResults = document.getElementById('expand-results');
+
+        // Обновление значения слайдера
+        ratioSlider.addEventListener('input', function() {
+            const value = Math.round(this.value * 100);
+            ratioValue.textContent = value + '%';
+        });
+
+        // Обновление значения слайдера расширения
+        expandRatioSlider.addEventListener('input', function() {
+            const value = this.value;
+            expandRatioValue.textContent = value + 'x';
+        });
+
+        // Функция сокращения текста
+        async function summarizeText() {
+            const text = inputText.value.trim();
+            
+            if (!text) {
+                showError('Пожалуйста, введите текст для сокращения');
+                return;
+            }
+
+            // Показываем загрузку
+            loading.style.display = 'block';
+            results.style.display = 'none';
+            error.style.display = 'none';
+            summarizeBtn.disabled = true;
+
+            try {
+                const response = await fetch('/summarize', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        text: text,
+                        ratio: parseFloat(ratioSlider.value)
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    displayResults(text, data);
+                } else {
+                    showError(data.error || 'Произошла ошибка при обработке');
+                }
+            } catch (err) {
+                showError('Ошибка соединения с сервером');
+            } finally {
+                loading.style.display = 'none';
+                summarizeBtn.disabled = false;
+            }
+        }
+
+        // Функция расширения текста
+        async function expandText() {
+            const text = expandInputText.value.trim();
+            
+            if (!text) {
+                showError('Пожалуйста, введите текст для расширения');
+                return;
+            }
+
+            // Показываем загрузку
+            loading.style.display = 'block';
+            expandResults.style.display = 'none';
+            error.style.display = 'none';
+            expandBtn.disabled = true;
+
+            try {
+                const response = await fetch('/expand', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        text: text,
+                        ratio: parseFloat(expandRatioSlider.value)
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    displayExpandResults(text, data);
+                } else {
+                    showError(data.error || 'Произошла ошибка при обработке');
+                }
+            } catch (err) {
+                showError('Ошибка соединения с сервером');
+            } finally {
+                loading.style.display = 'none';
+                expandBtn.disabled = false;
+            }
+        }
+
+        // Отображение результатов
+        function displayResults(originalText, data) {
+            // Показываем исходный и сокращенный текст
+            document.getElementById('original-text').textContent = originalText;
+            document.getElementById('summary-text').textContent = data.summary;
+
+            // Отображаем статистику
+            const stats = data.stats;
+            const statsGrid = document.getElementById('stats-grid');
+            statsGrid.innerHTML = `
+                <div class="stat-item">
+                    <div class="stat-value">${stats.original_sentences}</div>
+                    <div class="stat-label">Предложений в оригинале</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">${stats.summary_sentences}</div>
+                    <div class="stat-label">Предложений в сокращении</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">${stats.original_words}</div>
+                    <div class="stat-label">Слов в оригинале</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">${stats.summary_words}</div>
+                    <div class="stat-label">Слов в сокращении</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">${Math.round(stats.compression_ratio * 100)}%</div>
+                    <div class="stat-label">Сжатие по словам</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">${Math.round(stats.sentences_reduction * 100)}%</div>
+                    <div class="stat-label">Сжатие по предложениям</div>
+                </div>
+            `;
+
+            // Отображаем ключевые слова
+            const keywordsList = document.getElementById('keywords-list');
+            keywordsList.innerHTML = data.keywords.map(keyword => 
+                `<span class="keyword-tag">${keyword}</span>`
+            ).join('');
+
+            results.style.display = 'block';
+        }
+
+        // Отображение результатов расширения
+        function displayExpandResults(originalText, data) {
+            // Показываем исходный и расширенный текст
+            document.getElementById('expand-original-text').textContent = originalText;
+            document.getElementById('expand-expanded-text').textContent = data.expanded;
+
+            // Отображаем статистику
+            const stats = data.stats;
+            const statsGrid = document.getElementById('expand-stats-grid');
+            statsGrid.innerHTML = `
+                <div class="stat-item">
+                    <div class="stat-value">${stats.original_sentences}</div>
+                    <div class="stat-label">Предложений в оригинале</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">${stats.expanded_sentences}</div>
+                    <div class="stat-label">Предложений в расширении</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">${stats.original_words}</div>
+                    <div class="stat-label">Слов в оригинале</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">${stats.expanded_words}</div>
+                    <div class="stat-label">Слов в расширении</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">+${stats.additional_sentences}</div>
+                    <div class="stat-label">Добавлено предложений</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">+${stats.additional_words}</div>
+                    <div class="stat-label">Добавлено слов</div>
+                </div>
+            `;
+
+            // Отображаем ключевые слова
+            const keywordsList = document.getElementById('expand-keywords-list');
+            keywordsList.innerHTML = data.keywords.map(keyword => 
+                `<span class="keyword-tag">${keyword}</span>`
+            ).join('');
+
+            expandResults.style.display = 'block';
+        }
+
+        // Показ ошибки
+        function showError(message) {
+            error.textContent = message;
+            error.style.display = 'block';
+        }
+
+        // Обработка Enter в текстовом поле
+        inputText.addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.key === 'Enter') {
+                summarizeText();
+            }
+        });
+
+        // Обработка Enter в поле расширения
+        expandInputText.addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.key === 'Enter') {
+                expandText();
+            }
+        });
+
+        // Функция для задавания вопросов
+        async function askQuestion() {
+            const questionInput = document.getElementById('question-input');
+            const askBtn = document.getElementById('ask-btn');
+            const qaResult = document.getElementById('qa-result');
+            
+            const question = questionInput.value.trim();
+            
+            if (!question) {
+                showError('Пожалуйста, введите вопрос');
+                return;
+            }
+
+            // Показываем загрузку
+            askBtn.disabled = true;
+            askBtn.textContent = 'Обрабатываю...';
+            qaResult.style.display = 'none';
+
+            try {
+                const response = await fetch('/ask', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        question: question
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    // Показываем результат
+                    document.getElementById('question-text').textContent = data.question;
+                    document.getElementById('answer-text').textContent = data.answer;
+                    qaResult.style.display = 'block';
+                } else {
+                    showError(data.error || 'Произошла ошибка при обработке вопроса');
+                }
+            } catch (err) {
+                showError('Ошибка соединения с сервером');
+            } finally {
+                askBtn.disabled = false;
+                askBtn.textContent = 'Задать вопрос';
+            }
+        }
+
+        // Обработка Enter в поле вопроса
+        document.getElementById('question-input').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                askQuestion();
+            }
+        });
+
+        // Переменные для чата и обучения
+        let articles = [];
+        let trainedAI = null;
+        let conversationStyle = 'friendly';
+
+        // Функции для вкладок
+        function showTab(tabName) {
+            // Скрываем все вкладки
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            // Показываем нужную вкладку
+            document.getElementById(tabName + '-tab').classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        function showChatTab(tabName) {
+            // Скрываем все вкладки чата
+            document.querySelectorAll('.chat-tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.chat-tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            // Показываем нужную вкладку
+            document.getElementById(tabName + '-tab').classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // Функции для обучения
+        function addArticle() {
+            const title = document.getElementById('article-title').value.trim();
+            const text = document.getElementById('article-text').value.trim();
+            const style = document.getElementById('conversation-style').value;
+
+            if (!title || !text) {
+                showError('Пожалуйста, заполните название и текст статьи');
+                return;
+            }
+
+            const article = {
+                id: Date.now(),
+                title: title,
+                text: text,
+                words: text.split(' ').length
+            };
+
+            articles.push(article);
+            conversationStyle = style;
+            updateArticlesList();
+            clearArticleForm();
+
+            // Активируем кнопку обучения если есть статьи
+            if (articles.length > 0) {
+                document.getElementById('train-ai-btn').disabled = false;
+            }
+        }
+
+        function updateArticlesList() {
+            const container = document.getElementById('articles-container');
+            const countSpan = document.getElementById('articles-count');
+            const wordsSpan = document.getElementById('total-words');
+
+            container.innerHTML = '';
+            let totalWords = 0;
+
+            articles.forEach(article => {
+                const articleDiv = document.createElement('div');
+                articleDiv.className = 'article-item';
+                articleDiv.innerHTML = `
+                    <div class="article-title">${article.title}</div>
+                    <div class="article-info">${article.words} слов</div>
+                    <button onclick="removeArticle(${article.id})" style="margin-top: 10px; padding: 5px 10px; font-size: 12px;">Удалить</button>
+                `;
+                container.appendChild(articleDiv);
+                totalWords += article.words;
+            });
+
+            countSpan.textContent = `${articles.length} статей`;
+            wordsSpan.textContent = `${totalWords} слов`;
+        }
+
+        function removeArticle(id) {
+            articles = articles.filter(article => article.id !== id);
+            updateArticlesList();
+            
+            if (articles.length === 0) {
+                document.getElementById('train-ai-btn').disabled = true;
+            }
+        }
+
+        function clearArticles() {
+            articles = [];
+            updateArticlesList();
+            document.getElementById('train-ai-btn').disabled = true;
+            trainedAI = null;
+        }
+
+        function clearArticleForm() {
+            document.getElementById('article-title').value = '';
+            document.getElementById('article-text').value = '';
+        }
+
+        async function trainAI() {
+            if (articles.length === 0) {
+                showError('Нет статей для обучения');
+                return;
+            }
+
+            const trainBtn = document.getElementById('train-ai-btn');
+            trainBtn.disabled = true;
+            trainBtn.textContent = 'Обучаю ИИ...';
+
+            try {
+                const response = await fetch('/train', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        articles: articles,
+                        style: conversationStyle
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    trainedAI = data.ai_model;
+                    showError('✅ ИИ успешно обучен! Теперь можете перейти в раздел "Беседа"');
+                    trainBtn.textContent = '✅ ИИ обучен';
+                } else {
+                    showError(data.error || 'Ошибка при обучении ИИ');
+                    trainBtn.disabled = false;
+                    trainBtn.textContent = '🚀 Обучить ИИ';
+                }
+            } catch (err) {
+                showError('Ошибка соединения с сервером');
+                trainBtn.disabled = false;
+                trainBtn.textContent = '🚀 Обучить ИИ';
+            }
+        }
+
+        // Функции для чата
+        async function sendChatMessage() {
+            const input = document.getElementById('chat-input-field');
+            const message = input.value.trim();
+
+            if (!message) {
+                return;
+            }
+
+            if (!trainedAI) {
+                addChatMessage('Для начала обучите ИИ в разделе "Обучение"', 'ai');
+                input.value = '';
+                return;
+            }
+
+            // Добавляем сообщение пользователя
+            addChatMessage(message, 'user');
+            input.value = '';
+
+            try {
+                const response = await fetch('/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        message: message,
+                        ai_model: trainedAI
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    addChatMessage(data.response, 'ai');
+                } else {
+                    addChatMessage('Извините, произошла ошибка при обработке сообщения', 'ai');
+                }
+            } catch (err) {
+                addChatMessage('Ошибка соединения с сервером', 'ai');
+            }
+        }
+
+        async function clearChatHistory() {
+            if (!trainedAI) {
+                showError('Нет активной модели ИИ');
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/models/${trainedAI}/history`, {
+                    method: 'DELETE'
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    // Очищаем сообщения в чате
+                    const messagesContainer = document.getElementById('chat-messages');
+                    messagesContainer.innerHTML = `
+                        <div class="message ai-message">
+                            <div class="message-content">
+                                История беседы очищена! Привет! Я ваш персональный ИИ, обученный на загруженных статьях. Задавайте мне вопросы!
+                            </div>
+                        </div>
+                    `;
+                    showError('✅ История беседы очищена!');
+                } else {
+                    showError(data.error || 'Ошибка при очистке истории');
+                }
+            } catch (err) {
+                showError('Ошибка соединения с сервером');
+            }
+        }
+
+        function addChatMessage(text, type) {
+            const messagesContainer = document.getElementById('chat-messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}-message`;
+            
+            if (type === 'ai') {
+                // Обрабатываем Markdown для ответов ИИ
+                const markdownContent = processMarkdown(text);
+                messageDiv.innerHTML = `
+                    <div class="message-content markdown-content">${markdownContent}</div>
+                `;
+            } else {
+                messageDiv.innerHTML = `
+                    <div class="message-content">${text}</div>
+                `;
+            }
+            
+            messagesContainer.appendChild(messageDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+        
+        function processMarkdown(text) {
+            try {
+                // Настраиваем marked для безопасной обработки
+                marked.setOptions({
+                    breaks: true,
+                    gfm: true,
+                    sanitize: false
+                });
+                
+                // Конвертируем Markdown в HTML
+                const html = marked.parse(text);
+                
+                // Очищаем HTML от потенциально опасных тегов
+                const cleanHtml = DOMPurify.sanitize(html, {
+                    ALLOWED_TAGS: [
+                        'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+                        'p', 'br', 'strong', 'em', 'code', 'pre',
+                        'ul', 'ol', 'li', 'blockquote', 'table',
+                        'thead', 'tbody', 'tr', 'th', 'td'
+                    ],
+                    ALLOWED_ATTR: ['class', 'id']
+                });
+                
+                return cleanHtml;
+            } catch (error) {
+                console.error('Ошибка обработки Markdown:', error);
+                return text; // Возвращаем исходный текст в случае ошибки
+            }
+        }
+
+        // Обработка Enter в чате
+        document.getElementById('chat-input-field').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                sendChatMessage();
+            }
+        });
+
+        // Функция для быстрого тестирования спец-триггеров
+        function testSpecialTrigger(message) {
+            const input = document.getElementById('chat-input-field');
+            input.value = message;
+            sendChatMessage();
+        }
+
+        // Функция для экспорта модели
+        async function exportModel() {
+            if (!trainedAI) {
+                showError('Нет активной модели для сохранения. Сначала обучите ИИ!');
+                return;
+            }
+
+            try {
+                // Создаем ссылку для скачивания
+                const downloadLink = document.createElement('a');
+                downloadLink.href = `/api/models/${trainedAI}/export`;
+                downloadLink.download = `model_${trainedAI}_${new Date().toISOString().slice(0,19).replace(/:/g,'-')}.pkl.gz`;
+                
+                // Добавляем ссылку в DOM, кликаем по ней и удаляем
+                document.body.appendChild(downloadLink);
+                downloadLink.click();
+                document.body.removeChild(downloadLink);
+                
+                showError('✅ Модель успешно сохранена! Файл загружается в папку "Загрузки".');
+            } catch (err) {
+                showError('Ошибка при сохранении модели: ' + err.message);
+            }
+        }
+
+        // Функция для импорта модели
+        async function importModel(fileInput) {
+            const file = fileInput.files[0];
+            if (!file) {
+                return;
+            }
+
+            if (!file.name.endsWith('.pkl.gz')) {
+                showError('❌ Неверный формат файла. Выберите файл .pkl.gz');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const response = await fetch('/api/models/import', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showError(`✅ Модель успешно импортирована! ID: ${data.model_id}`);
+                    // Обновляем активную модель
+                    trainedAI = data.model_id;
+                    // Обновляем интерфейс
+                    addChatMessage('Модель успешно импортирована! Теперь можете общаться с ИИ.', 'ai');
+                } else {
+                    showError('❌ Ошибка при импорте: ' + data.error);
+                }
+            } catch (err) {
+                showError('❌ Ошибка соединения при импорте: ' + err.message);
+            }
+
+            // Очищаем input
+            fileInput.value = '';
+        }
+    </script>
+</body>
+</html>
+
